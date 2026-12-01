@@ -1,0 +1,33 @@
+# Todo-list
+
+会社 PC で付箋アプリの代わりに使う Todo リスト。`todo.html` 1ファイルで完結する。
+同期・クラウド保存・通知の機能を持つアプリではない。
+
+---
+
+## 絶対的な制約
+
+- 依存ゼロ。`package.json` を作らない。外部ライブラリ・Web フォント・CDN を使わない
+- オフラインで動く。実行時にネットワークへアクセスしない
+- `file://` で開ける。ダブルクリックで完全に機能する
+- 外部サービスを使わない
+
+---
+
+## 構成
+
+```
+todo.html           画面本体（HTML / CSS / JS を1ファイルに）
+.claude/specs/      仕様書（todo-list.md が正）
+```
+
+## データ
+
+- localStorage のキーは `todo-list:v1`
+- 形式：`{version, tasks:[{id,text,list,done,starred,createdAt,doneAt}], history:[{taskId,text,doneAt}]}`
+- 形式を変えるときは version を上げ、旧形式を読み込めるようにする
+
+## 守ること
+
+- DOM は `document.createElement` と `textContent` で組む。ユーザー入力を `innerHTML` に渡さない
+- スタイルは素の CSS
