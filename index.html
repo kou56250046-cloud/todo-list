@@ -468,6 +468,7 @@
       <h1 class="date" id="date"></h1>
     </div>
     <div class="tools">
+      <button type="button" class="btn" id="btn-download" title="このアプリを todo.html として保存します（タスクのデータは含みません）">HTMLをダウンロード</button>
       <button type="button" class="btn" id="btn-history">完了履歴</button>
       <button type="button" class="btn danger" id="btn-clear">完了を一括削除</button>
     </div>
@@ -523,6 +524,9 @@
 <script>
 (() => {
   "use strict";
+
+  // 描画前の素のページを控えておく。ダウンロードではこれを保存する（タスクのデータは含めない）
+  const PRISTINE_HTML = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
 
   const KEY = "todo-list:v1";
   const LISTS = ["today", "someday"];
@@ -919,6 +923,19 @@
   });
 
   $("#btn-clear").addEventListener("click", clearDone);
+
+  $("#btn-download").addEventListener("click", () => {
+    const blob = new Blob([PRISTINE_HTML], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = el("a");
+    a.href = url;
+    a.download = "todo.html";
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("todo.html を保存しました。置き場所を決めてから開いてください");
+  });
 
   // ---------- 履歴 ----------
   const dlg = $("#history");

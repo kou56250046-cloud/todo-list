@@ -1,6 +1,6 @@
 # Todo-list
 
-会社 PC で付箋アプリの代わりに使う Todo リスト。`index.html` 1ファイルで完結する（配布時は todo.html の名前で Release に添付）。
+会社 PC で付箋アプリの代わりに使う Todo リスト。`index.html` 1ファイルで完結する（画面の「HTMLをダウンロード」で todo.html として配布する）。
 同期・クラウド保存・通知の機能を持つアプリではない。
 
 ---
