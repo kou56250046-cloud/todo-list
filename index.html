@@ -937,6 +937,12 @@
     showToast("todo.html を保存しました。置き場所を決めてから開いてください");
   });
 
+  // Chrome 拡張機能（新しいタブ）として動いているときは、ダウンロードとファイル置き場の注意が要らない
+  if (location.protocol === "chrome-extension:") {
+    $("#btn-download").hidden = true;
+    $(".note").textContent = "ダブルクリックで編集 ・ ドラッグで並べ替え ・ データはこのブラウザの拡張機能に保存されます";
+  }
+
   // ---------- 履歴 ----------
   const dlg = $("#history");
   const pad = (n) => String(n).padStart(2, "0");

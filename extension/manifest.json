@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Todo Note",
+  "description": "新しいタブを、今日／いつか の2列で使える付箋風の Todo リストにします。",
+  "version": "1.0.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2Dd8UVyNmVoQ6P2qNQyp49Z5f+2M1Lo2gezNp9llYB4dEXqmWNOtKfXuwmCPBLEqY/PDU6FJPY+GzSuZnd1r6v7Lqb5337n9z2o/Rhbq6oFhpi+ZY6k/EfYizGErfOmgiYanMA08dkOYN8rpome6dsL4LB1V4QA5lTUpkv4OKxObL7qUveTOclIU79u/TeF/pRkRGrhF2rfkqYCJWaWNf9Wqu1QKyV0S5qNrlYvgamsGJmXayUHyh5epx5E+4BlOtS5e7q8Ol2VTfxucgWPh4sEaujj6+JIoXpkF5ZM9OX/H8+40TQxGgVw+UJVNvfBQkRSPhOAwfyCp6qLKdojZtwIDAQAB",
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  }
+}

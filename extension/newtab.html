@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Todo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' rx='3' fill='%23fbf8f1' stroke='%231f2a44' stroke-width='2'/%3E%3Cpath d='M10 16.5l4 4 8-9' fill='none' stroke='%23c8452f' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --paper: #f1ebdf;
+    --sheet: #fbf8f1;
+    --ink: #1f2a44;
+    --ink-soft: #4a536b;
+    --muted: #9a9384;
+    --rule: rgba(31, 42, 68, .10);
+    --red: #c8452f;
+    --red-soft: rgba(200, 69, 47, .30);
+    --tape-today: rgba(233, 196, 106, .62);
+    --tape-someday: rgba(143, 178, 158, .55);
+    --mincho: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "BIZ UDPMincho", serif;
+    --gothic: "Yu Gothic UI", "Yu Gothic Medium", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+    --margin-x: 62px;
+    --text-x: 76px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { background: var(--paper); }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ink);
+    font-family: var(--gothic);
+    font-size: 15px;
+    line-height: 1.6;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+      radial-gradient(1200px 600px at 15% -10%, #f8f3e8 0%, transparent 60%),
+      radial-gradient(900px 700px at 110% 110%, #e9e0cf 0%, transparent 60%),
+      var(--paper);
+  }
+
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+
+  .wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 40px 32px 56px;
+  }
+
+  /* ---------- ヘッダー ---------- */
+  .top {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 44px;
+  }
+  .eyebrow {
+    display: block;
+    font-size: 11px;
+    letter-spacing: .32em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .date {
+    margin: 0;
+    font-family: var(--mincho);
+    font-weight: 600;
+    font-size: 40px;
+    line-height: 1.1;
+    letter-spacing: .02em;
+  }
+  .date .wd {
+    font-size: 18px;
+    margin-left: 12px;
+    color: var(--ink-soft);
+    font-weight: 500;
+  }
+  .date .yr {
+    font-size: 14px;
+    margin-left: 10px;
+    color: var(--muted);
+    font-family: var(--gothic);
+    font-weight: 400;
+    letter-spacing: .1em;
+  }
+  .tools { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    border: 1px solid rgba(31, 42, 68, .35);
+    background: rgba(251, 248, 241, .6);
+    padding: 7px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background .2s, border-color .2s, color .2s;
+  }
+  .btn:hover { background: var(--ink); color: var(--sheet); border-color: var(--ink); }
+  .btn.danger:hover { background: var(--red); border-color: var(--red); }
+
+  /* ---------- 用紙 ---------- */
+  .board {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 40px;
+    align-items: start;
+  }
+  .sheet {
+    position: relative;
+    min-height: 62vh;
+    padding: 30px 20px 28px 0;
+    border-radius: 3px;
+    background:
+      linear-gradient(90deg, transparent var(--margin-x), var(--red-soft) var(--margin-x), var(--red-soft) calc(var(--margin-x) + 1px), transparent calc(var(--margin-x) + 1px)),
+      var(--sheet);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, .8) inset,
+      0 1px 2px rgba(60, 45, 20, .08),
+      0 12px 28px -12px rgba(60, 45, 20, .22);
+    transition: box-shadow .2s;
+  }
+  .sheet.someday { transform: rotate(.35deg); }
+  .sheet.today { transform: rotate(-.25deg); }
+  .sheet::before {
+    content: "";
+    position: absolute;
+    top: -13px;
+    left: 50%;
+    width: 132px;
+    height: 28px;
+    transform: translateX(-50%) rotate(-2.5deg);
+    background: var(--tape-today);
+    box-shadow: 0 1px 2px rgba(60, 45, 20, .12);
+    clip-path: polygon(2% 0, 98% 4%, 100% 50%, 97% 100%, 1% 96%, 0 45%);
+  }
+  .sheet.someday::before { background: var(--tape-someday); transform: translateX(-50%) rotate(2deg); width: 110px; }
+  .sheet.drop-zone { box-shadow: 0 0 0 2px var(--red-soft), 0 12px 28px -12px rgba(60, 45, 20, .22); }
+
+  .sheet-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding-left: var(--text-x);
+    margin-bottom: 14px;
+  }
+  .sheet-head h2 {
+    margin: 0;
+    font-family: var(--mincho);
+    font-weight: 600;
+    font-size: 26px;
+    letter-spacing: .08em;
+  }
+  .sheet-head .en {
+    font-size: 10.5px;
+    letter-spacing: .3em;
+    color: var(--muted);
+  }
+  .count {
+    margin-left: auto;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+  .count b {
+    font-family: var(--mincho);
+    font-size: 20px;
+    font-weight: 600;
+    margin: 0 2px;
+    color: var(--ink);
+  }
+
+  /* ---------- 入力 ---------- */
+  .add {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 0 4px calc(var(--margin-x) - 26px);
+    margin-bottom: 8px;
+  }
+  .add .plus {
+    width: 18px;
+    text-align: center;
+    color: var(--red);
+    font-size: 20px;
+    line-height: 1;
+    margin-right: 12px;
+  }
+  .add input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    border-bottom: 1px solid rgba(31, 42, 68, .25);
+    background: transparent;
+    font: inherit;
+    color: var(--ink);
+    padding: 8px 2px;
+    transition: border-color .2s;
+  }
+  .add input::placeholder { color: var(--muted); }
+  .add input:focus { outline: none; border-bottom-color: var(--ink); }
+
+  /* ---------- タスク ---------- */
+  .list { list-style: none; margin: 0; padding: 0; }
+  .item {
+    position: relative;
+    display: grid;
+    grid-template-columns: 18px 34px 1fr auto;
+    align-items: start;
+    padding: 9px 0 9px 8px;
+    border-bottom: 1px dashed var(--rule);
+    background: transparent;
+    transition: background .25s, opacity .3s;
+  }
+  .item.starred {
+    background: linear-gradient(90deg, rgba(200, 69, 47, .07), transparent 70%);
+  }
+  .item.dragging { opacity: .35; }
+  .item.drop-before::before,
+  .item.drop-after::after {
+    content: "";
+    position: absolute;
+    left: var(--margin-x);
+    right: 0;
+    height: 2px;
+    background: var(--red);
+    border-radius: 2px;
+  }
+  .item.drop-before::before { top: -1px; }
+  .item.drop-after::after { bottom: -1px; }
+  .item.enter { animation: enter .35s cubic-bezier(.2, .7, .2, 1); }
+  @keyframes enter { from { opacity: 0; transform: translateY(-6px); } }
+
+  .grip {
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: -2px;
+    cursor: grab;
+    opacity: 0;
+    user-select: none;
+    transition: opacity .2s;
+  }
+  .item:hover .grip { opacity: .8; }
+  .item.done .grip { visibility: hidden; }
+
+  .check {
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1.6px solid var(--ink);
+    background: transparent;
+    cursor: pointer;
+    position: relative;
+    transition: border-color .3s;
+  }
+  .check::after {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 2px;
+    width: 6px;
+    height: 11px;
+    border: solid var(--red);
+    border-width: 0 2.2px 2.2px 0;
+    transform: rotate(45deg) scale(0);
+    transition: transform .28s cubic-bezier(.3, 1.6, .5, 1), opacity .2s;
+  }
+  .item:not(.done) .check:hover::after { transform: rotate(45deg) scale(.7); opacity: .35; }
+  .item.done .check { border-color: var(--muted); }
+  .item.done .check::after { transform: rotate(45deg) scale(1); opacity: 1; }
+
+  .body {
+    padding-left: 16px;
+    padding-right: 8px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .text {
+    padding: 0 2px;
+    cursor: text;
+    border-radius: 2px;
+    /* 赤ペンの斜線。折り返した各行にも引かれる */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M1 6.4 C 18 4.6, 34 7.1, 52 5.3 S 84 4.6, 99 5.9' fill='none' stroke='%23c8452f' stroke-width='2.2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: 0 55%;
+    background-size: 0% 100%;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    transition: background-size .55s cubic-bezier(.65, .05, .35, 1), color .45s;
+  }
+  .text:focus-visible { outline-offset: 1px; }
+  .item.done .text { background-size: 100% 100%; color: var(--muted); }
+
+  .edit {
+    width: 100%;
+    font: inherit;
+    color: var(--ink);
+    border: 0;
+    border-bottom: 1px solid var(--ink);
+    background: rgba(255, 255, 255, .6);
+    padding: 0 2px;
+  }
+  .edit:focus { outline: none; }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding-right: 4px;
+  }
+  .act {
+    min-width: 28px;
+    height: 26px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity .2s, color .2s, background .2s;
+  }
+  .act.move { font-size: 11.5px; letter-spacing: .05em; white-space: nowrap; }
+  .item:hover .act,
+  .item:focus-within .act { opacity: 1; }
+  .act:hover { color: var(--ink); background: rgba(31, 42, 68, .06); }
+  .act.star[aria-pressed="true"] { opacity: 1; color: var(--red); }
+  .act.del:hover { color: var(--red); }
+  .item.done .act.star,
+  .item.done .act.move { display: none; }
+  @media (hover: none) { .act, .grip { opacity: 1; } }
+
+  .empty {
+    padding: 18px 0 18px var(--text-x);
+    color: var(--muted);
+    font-family: var(--mincho);
+    font-size: 14px;
+    letter-spacing: .04em;
+  }
+
+  .note {
+    margin-top: 36px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .banner {
+    margin: -24px 0 28px;
+    padding: 10px 14px;
+    border-left: 3px solid var(--red);
+    background: rgba(200, 69, 47, .08);
+    font-size: 13px;
+  }
+
+  /* ---------- 履歴 ---------- */
+  dialog {
+    width: min(560px, calc(100vw - 32px));
+    max-height: 82vh;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: var(--sheet);
+    color: var(--ink);
+    box-shadow: 0 24px 60px -20px rgba(30, 25, 15, .45);
+  }
+  dialog::backdrop { background: rgba(31, 42, 68, .28); }
+  .dlg-head {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 20px 24px 14px;
+    background: var(--sheet);
+    border-bottom: 1px solid var(--rule);
+  }
+  .dlg-head h2 {
+    margin: 0 auto 0 0;
+    font-family: var(--mincho);
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: .08em;
+  }
+  .dlg-body { padding: 6px 24px 24px; }
+  .day { margin-top: 18px; }
+  .day h3 {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 0 0 6px;
+    font-family: var(--mincho);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .day h3 span { font-family: var(--gothic); font-size: 12px; font-weight: 400; color: var(--muted); }
+  .day ul { list-style: none; margin: 0; padding: 0; }
+  .day li {
+    display: grid;
+    grid-template-columns: 52px 1fr;
+    padding: 5px 0;
+    border-bottom: 1px dashed var(--rule);
+    font-size: 14px;
+  }
+  .day time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12.5px; padding-top: 1px; }
+  .dlg-empty { padding: 28px 0 8px; color: var(--muted); font-family: var(--mincho); text-align: center; }
+
+  /* ---------- トースト ---------- */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    max-width: calc(100vw - 32px);
+    padding: 10px 12px 10px 18px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--sheet);
+    font-size: 13.5px;
+    box-shadow: 0 12px 30px -10px rgba(31, 42, 68, .55);
+    transform: translate(-50%, 24px);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform .3s cubic-bezier(.2, .7, .2, 1), opacity .3s;
+  }
+  .toast.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+  .toast .msg { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .toast button {
+    flex: none;
+    border: 0;
+    border-radius: 999px;
+    padding: 5px 12px;
+    background: rgba(251, 248, 241, .14);
+    color: #f3c7bd;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .toast button:hover { background: rgba(251, 248, 241, .25); }
+  .toast button[hidden] { display: none; }
+
+  @media (max-width: 760px) {
+    .wrap { padding: 28px 16px 48px; }
+    .top { flex-direction: column; align-items: flex-start; margin-bottom: 36px; }
+    .date { font-size: 32px; }
+    .board { grid-template-columns: 1fr; gap: 44px; }
+    .sheet { min-height: 0; }
+    .sheet.today, .sheet.someday { transform: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <span class="eyebrow">TODO NOTE</span>
+      <h1 class="date" id="date"></h1>
+    </div>
+    <div class="tools">
+      <button type="button" class="btn" id="btn-download" title="このアプリを todo.html として保存します（タスクのデータは含みません）">HTMLをダウンロード</button>
+      <button type="button" class="btn" id="btn-history">完了履歴</button>
+      <button type="button" class="btn danger" id="btn-clear">完了を一括削除</button>
+    </div>
+  </header>
+
+  <div class="banner" id="banner" hidden>このブラウザでは保存できません。ページを閉じると内容が消えます。</div>
+
+  <main class="board">
+    <section class="sheet today" data-list="today" aria-labelledby="h-today">
+      <div class="sheet-head">
+        <h2 id="h-today">今日</h2>
+        <span class="en">TODAY</span>
+        <span class="count" id="count-today"></span>
+      </div>
+      <form class="add" data-list="today" autocomplete="off">
+        <span class="plus" aria-hidden="true">+</span>
+        <input type="text" maxlength="200" placeholder="今日やることを書いて Enter" aria-label="今日やることを追加">
+      </form>
+      <ul class="list" id="list-today"></ul>
+    </section>
+
+    <section class="sheet someday" data-list="someday" aria-labelledby="h-someday">
+      <div class="sheet-head">
+        <h2 id="h-someday">いつか</h2>
+        <span class="en">SOMEDAY</span>
+        <span class="count" id="count-someday"></span>
+      </div>
+      <form class="add" data-list="someday" autocomplete="off">
+        <span class="plus" aria-hidden="true">+</span>
+        <input type="text" maxlength="200" placeholder="やるべきタスクを書いて Enter" aria-label="いつかやるタスクを追加">
+      </form>
+      <ul class="list" id="list-someday"></ul>
+    </section>
+  </main>
+
+  <p class="note">ダブルクリックで編集 ・ ドラッグで並べ替え ・ データはこのブラウザに保存されます（ファイルの場所を変えると別のリストになります）</p>
+</div>
+
+<dialog id="history" aria-labelledby="h-history">
+  <div class="dlg-head">
+    <h2 id="h-history">完了履歴</h2>
+    <button type="button" class="btn danger" id="btn-clear-history">履歴を消去</button>
+    <button type="button" class="btn" id="btn-close-history" autofocus>閉じる</button>
+  </div>
+  <div class="dlg-body" id="history-body"></div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <span class="msg"></span>
+  <button type="button">元に戻す</button>
+</div>
+
+<script src="newtab.js"></script>
+</body>
+</html>

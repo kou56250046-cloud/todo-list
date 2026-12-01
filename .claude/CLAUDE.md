@@ -17,9 +17,24 @@
 ## 構成
 
 ```
-index.html          画面本体（HTML / CSS / JS を1ファイルに）
-.claude/specs/      仕様書（todo-list.md が正）
+index.html                   画面本体（HTML / CSS / JS を1ファイルに）。唯一の正
+extension/manifest.json      Chrome 拡張機能（新しいタブの置き換え）。手書き
+extension/newtab.html, .js   生成物。手で編集しない
+tools/build-extension.mjs    index.html から extension/ の生成物を作る
+.claude/specs/               仕様書（todo-list.md が正）
 ```
+
+## コマンド
+
+```bash
+node tools/build-extension.mjs   # index.html を変えたら必ず実行してから commit する
+```
+
+## 拡張機能
+
+- Manifest V3 はインラインの `<script>` を禁止しているので、`index.html` の `<script>` は1個だけに保つ（生成スクリプトが前提にしている）
+- `manifest.json` の `key` で拡張機能 ID を `mpkhaimoelbdkkdkkecgfopnidjkhnfk` に固定している。変えるとユーザーのデータが見えなくなる
+- 権限（permissions）は要求しない
 
 ## データ
 
