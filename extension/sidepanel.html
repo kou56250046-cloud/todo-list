@@ -136,6 +136,51 @@
     clip-path: polygon(2% 0, 98% 4%, 100% 50%, 97% 100%, 1% 96%, 0 45%);
   }
   .sheet.someday::before { background: var(--tape-someday); transform: translateX(-50%) rotate(2deg); width: 110px; }
+  .sheet.memo { grid-column: 1 / -1; min-height: 0; transform: rotate(-.12deg); }
+  .sheet.memo::before { background: rgba(214, 150, 160, .5); transform: translateX(-50%) rotate(-1.5deg); width: 96px; }
+
+  /* ---------- つぶやきメモ ---------- */
+  .memo-form { padding: 0 8px 0 var(--text-x); margin-bottom: 6px; }
+  .memo-form textarea {
+    display: block;
+    width: 100%;
+    min-height: 64px;
+    resize: none;
+    overflow: hidden;
+    border: 0;
+    border-bottom: 1px solid rgba(31, 42, 68, .25);
+    background: transparent;
+    font: inherit;
+    line-height: 1.6;
+    color: var(--ink);
+    padding: 8px 2px;
+    transition: border-color .2s;
+  }
+  .memo-form textarea::placeholder { color: var(--muted); }
+  .memo-form textarea:focus { outline: none; border-bottom-color: var(--ink); }
+  .memo-bar { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 8px; }
+  .memo-bar .hint { font-size: 11.5px; color: var(--muted); }
+  .memo-item {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 8px;
+    padding: 10px 4px 12px var(--text-x);
+    border-bottom: 1px dashed var(--rule);
+  }
+  .memo-meta { font-size: 11.5px; color: var(--muted); align-self: center; font-variant-numeric: tabular-nums; }
+  .memo-meta .edited { margin-left: 8px; }
+  .memo-text {
+    grid-column: 1 / -1;
+    margin: 2px 0 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    cursor: text;
+    border-radius: 2px;
+  }
+  .memo-edit { grid-column: 1 / -1; margin-top: 2px; resize: none; overflow: hidden; line-height: 1.6; }
+  .memo-item:hover .act,
+  .memo-item:focus-within .act { opacity: 1; }
+
   .sheet.drop-zone { box-shadow: 0 0 0 2px var(--red-soft), 0 12px 28px -12px rgba(60, 45, 20, .22); }
 
   .sheet-head {
@@ -492,7 +537,7 @@
     .date { font-size: 32px; }
     .board { grid-template-columns: 1fr; gap: 44px; }
     .sheet { min-height: 0; }
-    .sheet.today, .sheet.someday { transform: none; }
+    .sheet.today, .sheet.someday, .sheet.memo { transform: none; }
   }
 
   /* ---------- 狭い幅（Chrome のサイドパネルなど）：今日／いつか をタブで切り替える ---------- */
@@ -538,8 +583,11 @@
     .tab.drop-zone { background: rgba(200, 69, 47, .1); border-color: var(--red); }
 
     .board { gap: 0; }
-    .board[data-active="today"] .sheet.someday,
-    .board[data-active="someday"] .sheet.today { display: none; }
+    .board .sheet { display: none; }
+    .board[data-active="today"] .sheet.today,
+    .board[data-active="someday"] .sheet.someday,
+    .board[data-active="memo"] .sheet.memo { display: block; }
+    .tab { padding: 8px 4px; gap: 4px; font-size: 15px; letter-spacing: .04em; }
     .sheet { padding: 12px 8px 14px 0; border-radius: 0 0 4px 4px; }
     .sheet::before, .sheet-head { display: none; }
     .add { padding-left: calc(var(--margin-x) - 26px); }
@@ -576,6 +624,7 @@
   <nav class="tabs" role="tablist" aria-label="リストの切り替え">
     <button type="button" class="tab" role="tab" data-list="today" aria-controls="sheet-today">今日<span class="n" id="tab-n-today"></span></button>
     <button type="button" class="tab" role="tab" data-list="someday" aria-controls="sheet-someday">いつか<span class="n" id="tab-n-someday"></span></button>
+    <button type="button" class="tab" role="tab" data-list="memo" aria-controls="sheet-memo">メモ<span class="n" id="tab-n-memo"></span></button>
   </nav>
 
   <main class="board" data-active="today">
@@ -603,6 +652,22 @@
         <input type="text" maxlength="200" placeholder="やるべきタスクを書いて Enter" aria-label="いつかやるタスクを追加">
       </form>
       <ul class="list" id="list-someday"></ul>
+    </section>
+
+    <section class="sheet memo" id="sheet-memo" data-list="memo" aria-labelledby="h-memo">
+      <div class="sheet-head">
+        <h2 id="h-memo">メモ</h2>
+        <span class="en">MEMO</span>
+        <span class="count" id="count-memo"></span>
+      </div>
+      <form class="memo-form" id="memo-form" autocomplete="off">
+        <textarea id="memo-input" rows="2" maxlength="2000" placeholder="こういう機能があったらいい、など思いついたことを書く" aria-label="メモを書く"></textarea>
+        <div class="memo-bar">
+          <span class="hint">Ctrl+Enter で残す</span>
+          <button type="submit" class="btn">残す</button>
+        </div>
+      </form>
+      <ul class="list memo-list" id="list-memo"></ul>
     </section>
   </main>
 

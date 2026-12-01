@@ -18,10 +18,10 @@
 
   const $ = (sel) => document.querySelector(sel);
   const listEl = { today: $("#list-today"), someday: $("#list-someday") };
-  const countEl = { today: $("#count-today"), someday: $("#count-someday") };
+  const countEl = { today: $("#count-today"), someday: $("#count-someday"), memo: $("#count-memo") };
 
   // ---------- 保存 ----------
-  const fresh = () => ({ version: 1, tasks: [], history: [] });
+  const fresh = () => ({ version: 1, tasks: [], history: [], memos: [] });
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
   function load() {
@@ -51,6 +51,15 @@
             doneAt: Number(t.doneAt) || null,
           })),
         history: history.filter((h) => h && typeof h.text === "string" && typeof h.doneAt === "number"),
+        // メモは後から足した項目。無い古いデータは空として読む
+        memos: (Array.isArray(d.memos) ? d.memos : [])
+          .filter((m) => m && typeof m.text === "string")
+          .map((m) => ({
+            id: String(m.id || uid()),
+            text: m.text,
+            createdAt: Number(m.createdAt) || Date.now(),
+            updatedAt: Number(m.updatedAt) || null,
+          })),
       };
     } catch (e) {
       // 壊れたデータは消さずに退避しておく
@@ -116,6 +125,7 @@
       if (!items.length) ul.append(el("li", "empty", EMPTY[list]));
       for (const t of [...open, ...done]) ul.append(renderItem(t));
     }
+    renderMemos();
     updateCounts();
 
     if (before.size) {
@@ -149,6 +159,8 @@
     countEl.someday.replaceChildren(el("b", null, String(open("someday"))), "件");
     $("#tab-n-today").textContent = String(nToday);
     $("#tab-n-someday").textContent = String(open("someday"));
+    countEl.memo.replaceChildren(el("b", null, String(state.memos.length)), "件");
+    $("#tab-n-memo").textContent = String(state.memos.length);
     document.title = nToday ? `(${nToday}) Todo` : "Todo";
   }
 
@@ -215,7 +227,7 @@
       dragId = t.id;
       e.dataTransfer.effectAllowed = "move";
       e.dataTransfer.setData("text/plain", t.id);
-      requestAnimationFrame(() => li.classList.add("dragging"));
+      requestAnimationFrame(() => { if (dragId === t.id) li.classList.add("dragging"); });
     });
     li.addEventListener("dragend", () => {
       li.classList.remove("dragging");
@@ -343,7 +355,12 @@
     document.querySelectorAll(".drop-zone").forEach((e) => e.classList.remove("drop-zone"));
   }
 
-  document.querySelectorAll(".sheet").forEach((sheet) => {
+  // タスクのドラッグ中に入力欄へ落としても、内部 ID が文字として入らないようにする
+  document.addEventListener("drop", (e) => {
+    if (dragId && e.target.closest?.("textarea, input")) e.preventDefault();
+  }, true);
+
+  document.querySelectorAll(".sheet:not(.memo)").forEach((sheet) => {
     const list = sheet.dataset.list;
 
     sheet.addEventListener("dragover", (e) => {
@@ -427,6 +444,146 @@
     $(".note").textContent = "ダブルクリックで編集 ・ データはこのブラウザの拡張機能に保存されます";
   }
 
+  // ---------- つぶやきメモ ----------
+  const memoList = $("#list-memo");
+  const memoForm = $("#memo-form");
+  const memoInput = $("#memo-input");
+
+  function autoGrow(ta) {
+    ta.style.height = "auto";
+    ta.style.height = ta.scrollHeight + "px";
+  }
+
+  function memoTime(ts) {
+    const d = new Date(ts);
+    const now = new Date();
+    const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    if (dayKey(d) === dayKey(now)) return `今日 ${hm}`;
+    const md = `${d.getMonth() + 1}/${d.getDate()}`;
+    return d.getFullYear() === now.getFullYear() ? `${md} ${hm}` : `${d.getFullYear()}/${md} ${hm}`;
+  }
+
+  // 改行や Ctrl+Enter を扱う複数行入力の共通処理。変換確定中の Enter は無視する
+  const isCtrlEnter = (e) => e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.isComposing && e.keyCode !== 229;
+
+  function renderMemos() {
+    memoList.replaceChildren();
+    const memos = [...state.memos].sort((a, b) => b.createdAt - a.createdAt);
+    if (!memos.length) {
+      memoList.append(el("li", "empty", "「こういう機能があったらいい」など、思いついたことを気軽に"));
+      return;
+    }
+    for (const m of memos) memoList.append(renderMemo(m));
+  }
+
+  function renderMemo(m) {
+    const li = el("li", "memo-item");
+    li.dataset.memoId = m.id;
+
+    const meta = el("div", "memo-meta");
+    const time = el("time", null, memoTime(m.createdAt));
+    time.dateTime = new Date(m.createdAt).toISOString();
+    meta.append(time);
+    if (m.updatedAt) meta.append(el("span", "edited", "編集済み"));
+
+    const text = el("p", "memo-text", m.text);
+    text.tabIndex = 0;
+    text.title = "ダブルクリックで編集";
+    text.addEventListener("dblclick", () => editMemo(li, m));
+    text.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === "F2") { e.preventDefault(); editMemo(li, m); }
+    });
+
+    const actions = el("div", "actions");
+    const toTask = el("button", "act move", "→ タスク");
+    toTask.type = "button";
+    toTask.title = "1行目を「いつか」のタスクにする";
+    toTask.addEventListener("click", () => memoToTask(m.id));
+    const del = el("button", "act del", "×");
+    del.type = "button";
+    del.title = "削除";
+    del.setAttribute("aria-label", "メモを削除");
+    del.addEventListener("click", () => removeMemo(m.id));
+    actions.append(toTask, del);
+
+    li.append(meta, actions, text);
+    return li;
+  }
+
+  function focusMemo(id) {
+    const t = memoList.querySelector(`.memo-item[data-memo-id="${CSS.escape(id)}"] .memo-text`);
+    if (t) t.focus({ preventScroll: true });
+  }
+
+  function editMemo(li, m) {
+    if (li.querySelector(".memo-edit")) return;
+    const p = li.querySelector(".memo-text");
+    const ta = el("textarea", "edit memo-edit");
+    ta.maxLength = 2000;
+    ta.value = m.text;
+    ta.setAttribute("aria-label", "メモを編集");
+    p.replaceWith(ta);
+    autoGrow(ta);
+    ta.focus();
+
+    let finished = false;
+    const finish = (commit) => {
+      if (finished) return;
+      finished = true;
+      const v = ta.value.trim();
+      if (commit && v && v !== m.text) mutate(() => { m.text = v; m.updatedAt = Date.now(); });
+      renderMemos();
+      focusMemo(m.id);
+    };
+    ta.addEventListener("input", () => autoGrow(ta));
+    ta.addEventListener("keydown", (e) => {
+      if (isCtrlEnter(e)) { e.preventDefault(); finish(true); }
+      else if (e.key === "Escape") { e.preventDefault(); finish(false); }
+    });
+    ta.addEventListener("blur", () => finish(true));
+  }
+
+  function memoToTask(id) {
+    const m = state.memos.find((x) => x.id === id);
+    if (!m) return;
+    const first = (m.text.split(/\r?\n/).find((l) => l.trim()) || "").trim().slice(0, 200);
+    if (!first) return;
+    const snap = JSON.stringify(state);
+    mutate(() => {
+      state.memos = state.memos.filter((x) => x.id !== id);
+      state.tasks.push({
+        id: uid(), text: first, list: "someday", done: false, starred: false, createdAt: Date.now(), doneAt: null,
+      });
+    });
+    render();
+    showToast("「いつか」にタスクとして追加しました", () => restore(snap));
+  }
+
+  function removeMemo(id) {
+    const snap = JSON.stringify(state);
+    mutate(() => { state.memos = state.memos.filter((x) => x.id !== id); });
+    render(false);
+    showToast("メモを削除しました", () => restore(snap));
+  }
+
+  memoForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const v = memoInput.value.trim();
+    if (!v) return;
+    mutate(() => {
+      state.memos.push({ id: uid(), text: v, createdAt: Date.now(), updatedAt: null });
+    });
+    memoInput.value = "";
+    autoGrow(memoInput);
+    renderMemos();
+    updateCounts();
+    memoInput.focus();
+  });
+  memoInput.addEventListener("input", () => autoGrow(memoInput));
+  memoInput.addEventListener("keydown", (e) => {
+    if (isCtrlEnter(e)) { e.preventDefault(); memoForm.requestSubmit(); }
+  });
+
   // ---------- タブ（狭い幅のときだけ表示される） ----------
   // どちらのタブを開いていたかは見た目の状態なので、タスクのデータとは別のキーに置く
   const TAB_KEY = "todo-list:ui-tab";
@@ -443,8 +600,9 @@
     const list = tab.dataset.list;
     tab.addEventListener("click", () => {
       setActiveList(list);
-      $(`form.add[data-list="${list}"] input`).focus();
+      (list === "memo" ? memoInput : $(`form.add[data-list="${list}"] input`)).focus();
     });
+    if (list === "memo") return; // メモのタブはタスクのドロップ先にしない
     // タブにドロップすると、そのリストの末尾へ移す
     tab.addEventListener("dragover", (e) => {
       if (!dragId) return;
@@ -469,7 +627,7 @@
 
   let savedTab = null;
   try { savedTab = localStorage.getItem(TAB_KEY); } catch (_) {}
-  setActiveList(LISTS.includes(savedTab) ? savedTab : "today");
+  setActiveList(LISTS.includes(savedTab) || savedTab === "memo" ? savedTab : "today");
 
   // ---------- 履歴 ----------
   const dlg = $("#history");

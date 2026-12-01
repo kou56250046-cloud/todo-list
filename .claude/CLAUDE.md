@@ -38,13 +38,15 @@ node tools/build-extension.mjs   # index.html を変えたら必ず実行して�
 - Manifest V3 はインラインの `<script>` を禁止しているので、`index.html` の `<script>` は1個だけに保つ（生成スクリプトが前提にしている）
 - `manifest.json` の `key` で拡張機能 ID を `mpkhaimoelbdkkdkkecgfopnidjkhnfk` に固定している。変えるとユーザーのデータが見えなくなる
 - 権限は `sidePanel` だけ。ほかは足さない
-- サイドパネルは幅が狭い（320〜400px 程度）。`max-width: 560px` のときは「今日｜いつか」をタブで切り替えるレイアウトになる。広い画面向けの変更をしたら狭い幅でも確かめる
+- サイドパネルは幅が狭い（320〜400px 程度）。`max-width: 560px` のときは「今日｜いつか｜メモ」をタブで切り替えるレイアウトになる。広い画面向けの変更をしたら狭い幅でも確かめる
 - 新しいタブの置き換え（v1.0.0）はやめた。サイドパネルだけにする
 
 ## データ
 
 - localStorage のキーは `todo-list:v1`
-- 形式：`{version, tasks:[{id,text,list,done,starred,createdAt,doneAt}], history:[{taskId,text,doneAt}]}`
+- 形式：`{version, tasks:[{id,text,list,done,starred,createdAt,doneAt}], history:[{taskId,text,doneAt}], memos:[{id,text,createdAt,updatedAt}]}`
+- memos は後から足した項目。`load()` で無ければ `[]` にする。追加だけの変更なので version は 1 のまま
+- 狭い幅で開いていたタブ（today / someday / memo）は別キー `todo-list:ui-tab` に置く。タスクのデータに混ぜない
 - 形式を変えるときは version を上げ、旧形式を読み込めるようにする
 
 ## 守ること
