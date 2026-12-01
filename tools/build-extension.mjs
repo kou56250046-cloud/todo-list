@@ -1,7 +1,7 @@
-// index.html から Chrome 拡張機能（新しいタブ）用のファイルを生成する。依存ゼロ。
+// index.html から Chrome 拡張機能（サイドパネル）用のファイルを生成する。依存ゼロ。
 //   node tools/build-extension.mjs
-// Manifest V3 はインラインの <script> を禁止しているので、JS だけ newtab.js に切り出す。
-// extension/manifest.json は手書き。ここでは触らない。
+// Manifest V3 はインラインの <script> を禁止しているので、JS だけ app.js に切り出す。
+// extension/manifest.json と background.js は手書き。ここでは触らない。
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -25,20 +25,20 @@ if (scripts.length !== 1) {
 }
 
 const [whole, js] = scripts[0];
-const page = html.replace(whole, () => '<script src="newtab.js"></script>');
+const page = html.replace(whole, () => '<script src="app.js"></script>');
 
 if (!existsSync(outDir)) mkdirSync(outDir);
-writeFileSync(join(outDir, "newtab.html"), page);
-writeFileSync(join(outDir, "newtab.js"), js.replace(/^\r?\n/, ""));
+writeFileSync(join(outDir, "sidepanel.html"), page);
+writeFileSync(join(outDir, "app.js"), js.replace(/^\r?\n/, ""));
 
-console.log("生成しました: extension/newtab.html, extension/newtab.js");
+console.log("生成しました: extension/sidepanel.html, extension/app.js");
 
 // ---------- 配布用 ZIP ----------
 // 画面の「拡張機能をダウンロード」から GitHub Pages 経由で落とす。展開すると todo-note-extension/ フォルダになる。
 // 中身が同じなら毎回同じバイト列になるよう、日時は固定する。
 const ZIP_NAME = "todo-note-extension.zip";
 const ZIP_DIR = "todo-note-extension/";
-const FILES = ["manifest.json", "newtab.html", "newtab.js"];
+const FILES = ["manifest.json", "background.js", "sidepanel.html", "app.js"];
 const DOS_TIME = 0;                                   // 00:00:00
 const DOS_DATE = ((2026 - 1980) << 9) | (1 << 5) | 1; // 2026-01-01
 

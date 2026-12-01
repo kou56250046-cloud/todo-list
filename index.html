@@ -495,6 +495,62 @@
     .sheet.today, .sheet.someday { transform: none; }
   }
 
+  /* ---------- 狭い幅（Chrome のサイドパネルなど）：今日／いつか をタブで切り替える ---------- */
+  .tabs { display: none; }
+  @media (max-width: 560px) {
+    :root { --margin-x: 44px; --text-x: 56px; }
+    body { font-size: 14px; }
+    .wrap { padding: 16px 10px 28px; }
+    .top { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 14px; }
+    .eyebrow { display: none; }
+    .date { font-size: 24px; }
+    .date .wd { font-size: 14px; margin-left: 8px; }
+    .date .yr { display: none; }
+    .tools { gap: 6px; margin-left: auto; }
+    .btn { padding: 5px 11px; font-size: 12px; }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .tab {
+      flex: 1;
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 10px;
+      border: 1px solid rgba(31, 42, 68, .18);
+      border-radius: 6px 6px 0 0;
+      border-bottom-width: 2px;
+      background: rgba(251, 248, 241, .5);
+      color: var(--ink-soft);
+      font-family: var(--mincho);
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: .08em;
+      cursor: pointer;
+      transition: background .2s, color .2s, border-color .2s;
+    }
+    .tab .n { font-family: var(--gothic); font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+    .tab[aria-selected="true"] { background: var(--sheet); color: var(--ink); border-bottom-color: var(--red); }
+    .tab.drop-zone { background: rgba(200, 69, 47, .1); border-color: var(--red); }
+
+    .board { gap: 0; }
+    .board[data-active="today"] .sheet.someday,
+    .board[data-active="someday"] .sheet.today { display: none; }
+    .sheet { padding: 12px 8px 14px 0; border-radius: 0 0 4px 4px; }
+    .sheet::before, .sheet-head { display: none; }
+    .add { padding-left: calc(var(--margin-x) - 26px); }
+    .add .plus { margin-right: 10px; }
+    .item { grid-template-columns: 34px 1fr auto; padding: 8px 0 8px 6px; }
+    .grip { display: none; }
+    .body { padding-left: 12px; padding-right: 4px; }
+    .act { min-width: 24px; padding: 0 4px; }
+    .note { margin-top: 18px; font-size: 11px; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
   }
@@ -509,7 +565,7 @@
     </div>
     <div class="tools">
       <button type="button" class="btn" id="btn-download" title="このアプリを todo.html として保存します（タスクのデータは含みません）">HTMLをダウンロード</button>
-      <button type="button" class="btn" id="btn-extension" title="Chrome の新しいタブをこの Todo にする拡張機能を入手します">拡張機能をダウンロード</button>
+      <button type="button" class="btn" id="btn-extension" title="Chrome のサイドパネルにこの Todo を出す拡張機能を入手します">拡張機能をダウンロード</button>
       <button type="button" class="btn" id="btn-history">完了履歴</button>
       <button type="button" class="btn danger" id="btn-clear">完了を一括削除</button>
     </div>
@@ -517,8 +573,13 @@
 
   <div class="banner" id="banner" hidden>このブラウザでは保存できません。ページを閉じると内容が消えます。</div>
 
-  <main class="board">
-    <section class="sheet today" data-list="today" aria-labelledby="h-today">
+  <nav class="tabs" role="tablist" aria-label="リストの切り替え">
+    <button type="button" class="tab" role="tab" data-list="today" aria-controls="sheet-today">今日<span class="n" id="tab-n-today"></span></button>
+    <button type="button" class="tab" role="tab" data-list="someday" aria-controls="sheet-someday">いつか<span class="n" id="tab-n-someday"></span></button>
+  </nav>
+
+  <main class="board" data-active="today">
+    <section class="sheet today" id="sheet-today" data-list="today" aria-labelledby="h-today">
       <div class="sheet-head">
         <h2 id="h-today">今日</h2>
         <span class="en">TODAY</span>
@@ -531,7 +592,7 @@
       <ul class="list" id="list-today"></ul>
     </section>
 
-    <section class="sheet someday" data-list="someday" aria-labelledby="h-someday">
+    <section class="sheet someday" id="sheet-someday" data-list="someday" aria-labelledby="h-someday">
       <div class="sheet-head">
         <h2 id="h-someday">いつか</h2>
         <span class="en">SOMEDAY</span>
@@ -563,7 +624,7 @@
     <button type="button" class="btn" id="btn-close-extension" autofocus>閉じる</button>
   </div>
   <div class="dlg-body">
-    <p class="lead">Chrome の新しいタブを開くたびに、この Todo が出るようになります。</p>
+    <p class="lead">Chrome の右側のサイドパネルに、この Todo を出しておけるようになります（Chrome 114 以降）。</p>
     <div class="dlg-actions">
       <a class="btn primary" id="ext-download" href="https://kou56250046-cloud.github.io/todo-list/todo-note-extension.zip" download="todo-note-extension.zip">ZIP をダウンロード</a>
     </div>
@@ -572,7 +633,7 @@
       <li>Chrome のアドレスバーに <code>chrome://extensions</code> と入力して開く</li>
       <li>右上の <b>デベロッパー モード</b> をオンにする</li>
       <li><b>「パッケージ化されていない拡張機能を読み込む」</b> を押し、<b>todo-note-extension</b> フォルダを選ぶ</li>
-      <li>新しいタブを開く。「このページを変更しましたか？」と出たら <b>「変更を保持」</b> を選ぶ</li>
+      <li>ツールバーのパズルのアイコン（拡張機能）を押し、<b>Todo Note</b> の横のピンを押して固定する。以後はその <b>アイコンを押すとサイドパネルが開閉</b> する</li>
     </ol>
     <p class="fine">拡張機能のデータは、このページとは別に保存されます。ここで入れたタスクは引き継がれません。</p>
   </div>
@@ -733,6 +794,8 @@
     countEl.today.replaceChildren("残り", el("b", null, String(nToday)), "件");
     if (doneToday) countEl.today.append(` ／ 完了 ${doneToday}`);
     countEl.someday.replaceChildren(el("b", null, String(open("someday"))), "件");
+    $("#tab-n-today").textContent = String(nToday);
+    $("#tab-n-someday").textContent = String(open("someday"));
     document.title = nToday ? `(${nToday}) Todo` : "Todo";
   }
 
@@ -777,7 +840,12 @@
     move.type = "button";
     move.dataset.role = "move";
     move.title = MOVE_LABEL[t.list].replace("→ ", "") + "へ移す";
-    move.addEventListener("click", () => moveTo(t.id, OTHER[t.list]));
+    move.addEventListener("click", () => {
+      const to = OTHER[t.list];
+      moveTo(t.id, to);
+      // 狭い幅ではタスクが見えなくなるので、どこへ行ったかを知らせる
+      showToast(`「${to === "today" ? "今日" : "いつか"}」へ移しました`);
+    });
 
     const del = el("button", "act del", "×");
     del.type = "button";
@@ -999,12 +1067,56 @@
     showToast("todo.html を保存しました。置き場所を決めてから開いてください");
   });
 
-  // Chrome 拡張機能（新しいタブ）として動いているときは、ダウンロードとファイル置き場の注意が要らない
+  // Chrome 拡張機能（サイドパネル）として動いているときは、ダウンロードとファイル置き場の注意が要らない
   if (location.protocol === "chrome-extension:") {
     $("#btn-download").hidden = true;
     $("#btn-extension").hidden = true;
-    $(".note").textContent = "ダブルクリックで編集 ・ ドラッグで並べ替え ・ データはこのブラウザの拡張機能に保存されます";
+    $(".note").textContent = "ダブルクリックで編集 ・ データはこのブラウザの拡張機能に保存されます";
   }
+
+  // ---------- タブ（狭い幅のときだけ表示される） ----------
+  // どちらのタブを開いていたかは見た目の状態なので、タスクのデータとは別のキーに置く
+  const TAB_KEY = "todo-list:ui-tab";
+  const board = $(".board");
+  const tabs = document.querySelectorAll(".tab");
+
+  function setActiveList(list) {
+    board.dataset.active = list;
+    tabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.list === list)));
+    try { localStorage.setItem(TAB_KEY, list); } catch (_) {}
+  }
+
+  tabs.forEach((tab) => {
+    const list = tab.dataset.list;
+    tab.addEventListener("click", () => {
+      setActiveList(list);
+      $(`form.add[data-list="${list}"] input`).focus();
+    });
+    // タブにドロップすると、そのリストの末尾へ移す
+    tab.addEventListener("dragover", (e) => {
+      if (!dragId) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      tab.classList.add("drop-zone");
+    });
+    tab.addEventListener("dragleave", () => tab.classList.remove("drop-zone"));
+    tab.addEventListener("drop", (e) => {
+      e.preventDefault();
+      tab.classList.remove("drop-zone");
+      if (!dragId) return;
+      const id = dragId;
+      dragId = null;
+      const t = find(id);
+      if (t && t.list !== list) {
+        moveTo(id, list);
+        showToast(`「${list === "today" ? "今日" : "いつか"}」へ移しました`);
+      }
+    });
+  });
+
+  let savedTab = null;
+  try { savedTab = localStorage.getItem(TAB_KEY); } catch (_) {}
+  setActiveList(LISTS.includes(savedTab) ? savedTab : "today");
 
   // ---------- 履歴 ----------
   const dlg = $("#history");

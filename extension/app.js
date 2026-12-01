@@ -147,6 +147,8 @@
     countEl.today.replaceChildren("残り", el("b", null, String(nToday)), "件");
     if (doneToday) countEl.today.append(` ／ 完了 ${doneToday}`);
     countEl.someday.replaceChildren(el("b", null, String(open("someday"))), "件");
+    $("#tab-n-today").textContent = String(nToday);
+    $("#tab-n-someday").textContent = String(open("someday"));
     document.title = nToday ? `(${nToday}) Todo` : "Todo";
   }
 
@@ -191,7 +193,12 @@
     move.type = "button";
     move.dataset.role = "move";
     move.title = MOVE_LABEL[t.list].replace("→ ", "") + "へ移す";
-    move.addEventListener("click", () => moveTo(t.id, OTHER[t.list]));
+    move.addEventListener("click", () => {
+      const to = OTHER[t.list];
+      moveTo(t.id, to);
+      // 狭い幅ではタスクが見えなくなるので、どこへ行ったかを知らせる
+      showToast(`「${to === "today" ? "今日" : "いつか"}」へ移しました`);
+    });
 
     const del = el("button", "act del", "×");
     del.type = "button";
@@ -413,12 +420,56 @@
     showToast("todo.html を保存しました。置き場所を決めてから開いてください");
   });
 
-  // Chrome 拡張機能（新しいタブ）として動いているときは、ダウンロードとファイル置き場の注意が要らない
+  // Chrome 拡張機能（サイドパネル）として動いているときは、ダウンロードとファイル置き場の注意が要らない
   if (location.protocol === "chrome-extension:") {
     $("#btn-download").hidden = true;
     $("#btn-extension").hidden = true;
-    $(".note").textContent = "ダブルクリックで編集 ・ ドラッグで並べ替え ・ データはこのブラウザの拡張機能に保存されます";
+    $(".note").textContent = "ダブルクリックで編集 ・ データはこのブラウザの拡張機能に保存されます";
   }
+
+  // ---------- タブ（狭い幅のときだけ表示される） ----------
+  // どちらのタブを開いていたかは見た目の状態なので、タスクのデータとは別のキーに置く
+  const TAB_KEY = "todo-list:ui-tab";
+  const board = $(".board");
+  const tabs = document.querySelectorAll(".tab");
+
+  function setActiveList(list) {
+    board.dataset.active = list;
+    tabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.list === list)));
+    try { localStorage.setItem(TAB_KEY, list); } catch (_) {}
+  }
+
+  tabs.forEach((tab) => {
+    const list = tab.dataset.list;
+    tab.addEventListener("click", () => {
+      setActiveList(list);
+      $(`form.add[data-list="${list}"] input`).focus();
+    });
+    // タブにドロップすると、そのリストの末尾へ移す
+    tab.addEventListener("dragover", (e) => {
+      if (!dragId) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      tab.classList.add("drop-zone");
+    });
+    tab.addEventListener("dragleave", () => tab.classList.remove("drop-zone"));
+    tab.addEventListener("drop", (e) => {
+      e.preventDefault();
+      tab.classList.remove("drop-zone");
+      if (!dragId) return;
+      const id = dragId;
+      dragId = null;
+      const t = find(id);
+      if (t && t.list !== list) {
+        moveTo(id, list);
+        showToast(`「${list === "today" ? "今日" : "いつか"}」へ移しました`);
+      }
+    });
+  });
+
+  let savedTab = null;
+  try { savedTab = localStorage.getItem(TAB_KEY); } catch (_) {}
+  setActiveList(LISTS.includes(savedTab) ? savedTab : "today");
 
   // ---------- 履歴 ----------
   const dlg = $("#history");

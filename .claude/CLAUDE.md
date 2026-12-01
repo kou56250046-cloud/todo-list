@@ -18,8 +18,10 @@
 
 ```
 index.html                   画面本体（HTML / CSS / JS を1ファイルに）。唯一の正
-extension/manifest.json      Chrome 拡張機能（新しいタブの置き換え）。手書き
-extension/newtab.html, .js   生成物。手で編集しない
+extension/manifest.json      Chrome 拡張機能（サイドパネル）。手書き
+extension/background.js      アイコンを押したらサイドパネルを開く設定だけ。手書き
+extension/sidepanel.html     生成物。手で編集しない
+extension/app.js             生成物。手で編集しない
 todo-note-extension.zip      生成物。画面の「拡張機能をダウンロード」が Pages 経由で配る
 tools/build-extension.mjs    index.html から extension/ の生成物を作る
 .claude/specs/               仕様書（todo-list.md が正）
@@ -35,7 +37,9 @@ node tools/build-extension.mjs   # index.html を変えたら必ず実行して�
 
 - Manifest V3 はインラインの `<script>` を禁止しているので、`index.html` の `<script>` は1個だけに保つ（生成スクリプトが前提にしている）
 - `manifest.json` の `key` で拡張機能 ID を `mpkhaimoelbdkkdkkecgfopnidjkhnfk` に固定している。変えるとユーザーのデータが見えなくなる
-- 権限（permissions）は要求しない
+- 権限は `sidePanel` だけ。ほかは足さない
+- サイドパネルは幅が狭い（320〜400px 程度）。`max-width: 560px` のときは「今日｜いつか」をタブで切り替えるレイアウトになる。広い画面向けの変更をしたら狭い幅でも確かめる
+- 新しいタブの置き換え（v1.0.0）はやめた。サイドパネルだけにする
 
 ## データ
 
