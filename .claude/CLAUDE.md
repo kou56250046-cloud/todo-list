@@ -1,6 +1,6 @@
 # Todo-list
 
-会社 PC で付箋アプリの代わりに使う Todo リスト。`todo.html` 1ファイルで完結する。
+会社 PC で付箋アプリの代わりに使う Todo リスト。`index.html` 1ファイルで完結する（配布時は todo.html の名前で Release に添付）。
 同期・クラウド保存・通知の機能を持つアプリではない。
 
 ---
@@ -17,7 +17,7 @@
 ## 構成
 
 ```
-todo.html           画面本体（HTML / CSS / JS を1ファイルに）
+index.html          画面本体（HTML / CSS / JS を1ファイルに）
 .claude/specs/      仕様書（todo-list.md が正）
 ```
 
