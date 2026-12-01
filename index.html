@@ -411,6 +411,46 @@
   .day time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12.5px; padding-top: 1px; }
   .dlg-empty { padding: 28px 0 8px; color: var(--muted); font-family: var(--mincho); text-align: center; }
 
+  /* ---------- 拡張機能の入れ方 ---------- */
+  .lead { margin: 16px 0 4px; font-size: 14px; color: var(--ink-soft); }
+  .steps { margin: 14px 0 0; padding: 0; list-style: none; counter-reset: step; }
+  .steps li {
+    position: relative;
+    padding: 9px 0 9px 38px;
+    border-bottom: 1px dashed var(--rule);
+    font-size: 14px;
+    counter-increment: step;
+  }
+  .steps li::before {
+    content: counter(step);
+    position: absolute;
+    left: 4px;
+    top: 9px;
+    width: 22px;
+    height: 22px;
+    border: 1.4px solid var(--red);
+    border-radius: 50%;
+    color: var(--red);
+    font-family: var(--mincho);
+    font-size: 13px;
+    line-height: 19px;
+    text-align: center;
+  }
+  .steps b { font-weight: 700; }
+  .steps code {
+    padding: 1px 6px;
+    border-radius: 3px;
+    background: rgba(31, 42, 68, .07);
+    font-family: Consolas, monospace;
+    font-size: 13px;
+    user-select: all;
+  }
+  .dlg-actions { display: flex; justify-content: center; margin-top: 20px; }
+  a.btn { display: inline-block; text-decoration: none; color: inherit; }
+  .btn.primary { background: var(--ink); color: var(--sheet); border-color: var(--ink); padding: 9px 22px; font-size: 14px; }
+  .btn.primary:hover { background: #2c3a5c; }
+  .fine { margin: 14px 0 0; font-size: 12px; color: var(--muted); }
+
   /* ---------- トースト ---------- */
   .toast {
     position: fixed;
@@ -469,6 +509,7 @@
     </div>
     <div class="tools">
       <button type="button" class="btn" id="btn-download" title="このアプリを todo.html として保存します（タスクのデータは含みません）">HTMLをダウンロード</button>
+      <button type="button" class="btn" id="btn-extension" title="Chrome の新しいタブをこの Todo にする拡張機能を入手します">拡張機能をダウンロード</button>
       <button type="button" class="btn" id="btn-history">完了履歴</button>
       <button type="button" class="btn danger" id="btn-clear">完了を一括削除</button>
     </div>
@@ -514,6 +555,27 @@
     <button type="button" class="btn" id="btn-close-history" autofocus>閉じる</button>
   </div>
   <div class="dlg-body" id="history-body"></div>
+</dialog>
+
+<dialog id="extension" aria-labelledby="h-extension">
+  <div class="dlg-head">
+    <h2 id="h-extension">拡張機能として使う</h2>
+    <button type="button" class="btn" id="btn-close-extension" autofocus>閉じる</button>
+  </div>
+  <div class="dlg-body">
+    <p class="lead">Chrome の新しいタブを開くたびに、この Todo が出るようになります。</p>
+    <div class="dlg-actions">
+      <a class="btn primary" id="ext-download" href="https://kou56250046-cloud.github.io/todo-list/todo-note-extension.zip" download="todo-note-extension.zip">ZIP をダウンロード</a>
+    </div>
+    <ol class="steps">
+      <li>ダウンロードした ZIP を右クリック →「すべて展開」。出てきた <b>todo-note-extension</b> フォルダを、消さない場所（ドキュメントなど）に置く</li>
+      <li>Chrome のアドレスバーに <code>chrome://extensions</code> と入力して開く</li>
+      <li>右上の <b>デベロッパー モード</b> をオンにする</li>
+      <li><b>「パッケージ化されていない拡張機能を読み込む」</b> を押し、<b>todo-note-extension</b> フォルダを選ぶ</li>
+      <li>新しいタブを開く。「このページを変更しましたか？」と出たら <b>「変更を保持」</b> を選ぶ</li>
+    </ol>
+    <p class="fine">拡張機能のデータは、このページとは別に保存されます。ここで入れたタスクは引き継がれません。</p>
+  </div>
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite">
@@ -940,6 +1002,7 @@
   // Chrome 拡張機能（新しいタブ）として動いているときは、ダウンロードとファイル置き場の注意が要らない
   if (location.protocol === "chrome-extension:") {
     $("#btn-download").hidden = true;
+    $("#btn-extension").hidden = true;
     $(".note").textContent = "ダブルクリックで編集 ・ ドラッグで並べ替え ・ データはこのブラウザの拡張機能に保存されます";
   }
 
@@ -989,6 +1052,12 @@
   });
   $("#btn-close-history").addEventListener("click", () => dlg.close());
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+
+  // ---------- 拡張機能の入れ方 ----------
+  const extDlg = $("#extension");
+  $("#btn-extension").addEventListener("click", () => extDlg.showModal());
+  $("#btn-close-extension").addEventListener("click", () => extDlg.close());
+  extDlg.addEventListener("click", (e) => { if (e.target === extDlg) extDlg.close(); });
 
   const clearHistoryBtn = $("#btn-clear-history");
   let armTimer = 0;

@@ -20,6 +20,7 @@
 index.html                   画面本体（HTML / CSS / JS を1ファイルに）。唯一の正
 extension/manifest.json      Chrome 拡張機能（新しいタブの置き換え）。手書き
 extension/newtab.html, .js   生成物。手で編集しない
+todo-note-extension.zip      生成物。画面の「拡張機能をダウンロード」が Pages 経由で配る
 tools/build-extension.mjs    index.html から extension/ の生成物を作る
 .claude/specs/               仕様書（todo-list.md が正）
 ```

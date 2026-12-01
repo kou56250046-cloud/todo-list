@@ -416,6 +416,7 @@
   // Chrome 拡張機能（新しいタブ）として動いているときは、ダウンロードとファイル置き場の注意が要らない
   if (location.protocol === "chrome-extension:") {
     $("#btn-download").hidden = true;
+    $("#btn-extension").hidden = true;
     $(".note").textContent = "ダブルクリックで編集 ・ ドラッグで並べ替え ・ データはこのブラウザの拡張機能に保存されます";
   }
 
@@ -465,6 +466,12 @@
   });
   $("#btn-close-history").addEventListener("click", () => dlg.close());
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+
+  // ---------- 拡張機能の入れ方 ----------
+  const extDlg = $("#extension");
+  $("#btn-extension").addEventListener("click", () => extDlg.showModal());
+  $("#btn-close-extension").addEventListener("click", () => extDlg.close());
+  extDlg.addEventListener("click", (e) => { if (e.target === extDlg) extDlg.close(); });
 
   const clearHistoryBtn = $("#btn-clear-history");
   let armTimer = 0;
